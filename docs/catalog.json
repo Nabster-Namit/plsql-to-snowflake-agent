@@ -1,0 +1,196 @@
+{
+  "tables": {
+    "COUNTRY_RATES": {
+      "columns": [
+        {
+          "name": "COUNTRY",
+          "oracle_type": "VARCHAR2(2)",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 2,
+          "nullable": false
+        },
+        {
+          "name": "DISCOUNT_PCT",
+          "oracle_type": "NUMBER(5,2)",
+          "data_type": "NUMBER",
+          "precision": 5,
+          "scale": 2,
+          "length": 0,
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "COUNTRY"
+      ],
+      "foreign_keys": []
+    },
+    "POLICIES": {
+      "columns": [
+        {
+          "name": "POLICY_ID",
+          "oracle_type": "NUMBER",
+          "data_type": "NUMBER",
+          "precision": null,
+          "scale": null,
+          "length": 0,
+          "nullable": false
+        },
+        {
+          "name": "FIRST_NAME",
+          "oracle_type": "VARCHAR2(50)",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 50,
+          "nullable": true
+        },
+        {
+          "name": "MIDDLE_NAME",
+          "oracle_type": "VARCHAR2(50)",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 50,
+          "nullable": true
+        },
+        {
+          "name": "LAST_NAME",
+          "oracle_type": "VARCHAR2(50)",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 50,
+          "nullable": true
+        },
+        {
+          "name": "COUNTRY",
+          "oracle_type": "VARCHAR2(2)",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 2,
+          "nullable": true
+        },
+        {
+          "name": "BASE_PREMIUM",
+          "oracle_type": "NUMBER",
+          "data_type": "NUMBER",
+          "precision": null,
+          "scale": null,
+          "length": 0,
+          "nullable": true
+        },
+        {
+          "name": "RISK_FACTOR",
+          "oracle_type": "NUMBER",
+          "data_type": "NUMBER",
+          "precision": null,
+          "scale": null,
+          "length": 0,
+          "nullable": true
+        },
+        {
+          "name": "START_DATE",
+          "oracle_type": "DATE",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": 0,
+          "nullable": true
+        }
+      ],
+      "primary_key": [
+        "POLICY_ID"
+      ],
+      "foreign_keys": []
+    },
+    "PREMIUM_RESULTS": {
+      "columns": [
+        {
+          "name": "POLICY_ID",
+          "oracle_type": "NUMBER",
+          "data_type": "NUMBER",
+          "precision": null,
+          "scale": null,
+          "length": 0,
+          "nullable": true
+        },
+        {
+          "name": "HOLDER_NAME",
+          "oracle_type": "VARCHAR2(160)",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 160,
+          "nullable": true
+        },
+        {
+          "name": "FINAL_PREMIUM",
+          "oracle_type": "NUMBER",
+          "data_type": "NUMBER",
+          "precision": null,
+          "scale": null,
+          "length": 0,
+          "nullable": true
+        },
+        {
+          "name": "START_DATE",
+          "oracle_type": "DATE",
+          "data_type": "DATE",
+          "precision": null,
+          "scale": null,
+          "length": 0,
+          "nullable": true
+        },
+        {
+          "name": "RUN_ID",
+          "oracle_type": "NUMBER",
+          "data_type": "NUMBER",
+          "precision": null,
+          "scale": null,
+          "length": 0,
+          "nullable": true
+        },
+        {
+          "name": "STATUS",
+          "oracle_type": "VARCHAR2(20)",
+          "data_type": "VARCHAR2",
+          "precision": null,
+          "scale": null,
+          "length": 20,
+          "nullable": true
+        }
+      ],
+      "primary_key": [],
+      "foreign_keys": [
+        {
+          "name": "FK_RESULTS_POLICY",
+          "columns": [
+            "POLICY_ID"
+          ],
+          "references_table": "POLICIES",
+          "references_columns": [
+            "POLICY_ID"
+          ]
+        }
+      ]
+    }
+  },
+  "plsql_objects": {
+    "RATING_PKG": {
+      "type": "PACKAGE",
+      "depends_on_tables": [
+        "COUNTRY_RATES",
+        "POLICIES",
+        "PREMIUM_RESULTS"
+      ]
+    }
+  },
+  "table_load_order": [
+    "COUNTRY_RATES",
+    "POLICIES",
+    "PREMIUM_RESULTS"
+  ]
+}
