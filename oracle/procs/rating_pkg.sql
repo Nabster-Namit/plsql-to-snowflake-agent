@@ -1,7 +1,7 @@
--- PL/SQL blocks are separated by a line containing only '/'.
+-- blocks separated by '/'
 
 CREATE OR REPLACE PACKAGE rating_pkg AS
-  -- Package state: lives for the whole database session and is shared by every call in it.
+  -- package state: kept for the session, shared across calls
   g_run_id   NUMBER := 0;
   g_tax_rate NUMBER := 0.18;
 
@@ -19,12 +19,12 @@ CREATE OR REPLACE PACKAGE BODY rating_pkg AS
   BEGIN
     g_run_id   := p_run_id;
     g_tax_rate := p_tax_rate;
-    DELETE FROM premium_results WHERE run_id = p_run_id;   -- make re-runs idempotent
+    DELETE FROM premium_results WHERE run_id = p_run_id;   -- idempotent re-runs
   END start_run;
 
   FUNCTION holder_name(p_first VARCHAR2, p_middle VARCHAR2, p_last VARCHAR2) RETURN VARCHAR2 IS
   BEGIN
-    -- In Oracle, || treats NULL as an empty string.
+    -- Oracle || skips NULLs
     RETURN p_first || ' ' || p_middle || ' ' || p_last;
   END holder_name;
 

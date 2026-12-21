@@ -1,6 +1,5 @@
--- Small insurance-rating schema. Plain SQL: statements end with ';'.
--- Some columns are left without precision/scale on purpose: that is how many real Oracle
--- schemas look, and it is exactly what breaks when they are copied to Snowflake as-is.
+-- Insurance rating schema. Some NUMBER columns have no precision on purpose (common in
+-- legacy schemas, and a migration trap).
 
 DROP TABLE IF EXISTS premium_results;
 DROP TABLE IF EXISTS policies;

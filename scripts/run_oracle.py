@@ -1,5 +1,4 @@
-"""Load the schema, seed data and PL/SQL into the local Oracle container, run the rating
-package, and write the results to out/oracle/ so they can be compared with Snowflake later."""
+"""Load schema, seed data and PL/SQL into local Oracle, run the rating package, dump results."""
 
 import csv
 import os
@@ -13,7 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "out" / "oracle"
 load_dotenv(ROOT / ".env")
 
-# Return NUMBER columns as Decimal, not float: money must not pick up float rounding noise.
+# Decimal, not float, for NUMBER columns
 oracledb.defaults.fetch_decimals = True
 
 
@@ -30,14 +29,14 @@ def strip_comments(sql):
 
 
 def run_sql_file(cur, path):
-    """Plain SQL file: one statement per ';'."""
+    """Statements separated by ';'."""
     for stmt in strip_comments(path.read_text()).split(";"):
         if stmt.strip():
             cur.execute(stmt)
 
 
 def run_plsql_file(cur, path):
-    """PL/SQL file: blocks separated by a line holding only '/'. Blocks keep their own ';'."""
+    """PL/SQL blocks separated by a '/' line."""
     for block in re.split(r"^\s*/\s*$", path.read_text(), flags=re.M):
         if strip_comments(block).strip():
             cur.execute(block.strip())
@@ -74,10 +73,9 @@ def main():
         cur.callproc("rating_pkg.start_run", [1, 0.18])
         cur.callproc("rating_pkg.calc_premiums")
 
-        # Source tables: these are what gets loaded into Snowflake, so both sides start from the same data.
+        # source tables (loaded into Snowflake) + PL/SQL output (expected results)
         dump(cur, "SELECT * FROM country_rates ORDER BY country", "country_rates")
         dump(cur, "SELECT * FROM policies ORDER BY policy_id", "policies")
-        # Output of the PL/SQL: the golden answers Snowflake has to reproduce.
         dump(cur, "SELECT * FROM premium_results ORDER BY policy_id", "premium_results")
 
 

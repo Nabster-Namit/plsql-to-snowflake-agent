@@ -1,4 +1,4 @@
--- Seed data. Each row is there for a reason: the comments say which edge case it covers.
+-- Test data: each policy covers an edge case.
 
 INSERT INTO country_rates VALUES ('IN', 10);
 INSERT INTO country_rates VALUES ('AE', 5);
