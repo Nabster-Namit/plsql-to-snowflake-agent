@@ -1,13 +1,7 @@
-"""Read Oracle's data dictionary and write a catalog of tables, columns, keys and PL/SQL
-dependencies.
+"""Build a catalog from Oracle's data dictionary: tables, columns, PK/FK, PL/SQL dependencies.
 
-Outputs:
-  docs/catalog.json   - machine-readable; the agent and the DDL generator read it
-  docs/data_model.md  - human-readable design doc with an ER diagram for Snowflake users
-
-Why: the agent should never guess a column name or type, conversion has to follow dependency
-order, and Snowflake does not enforce primary/foreign keys, so the relationships need to be
-written down somewhere people can see them.
+docs/catalog.json  - used by the DDL generator and the agent
+docs/data_model.md - ER diagram + table list (Snowflake doesn't enforce PK/FK)
 """
 
 import decimal
@@ -102,7 +96,7 @@ def build_catalog(cur):
 
 
 def load_order(tables):
-    """Parents before children (topological sort on foreign keys)."""
+    """Parents before children."""
     order, done = [], set()
 
     def visit(t, path=()):
