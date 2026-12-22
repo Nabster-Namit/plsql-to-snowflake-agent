@@ -52,7 +52,10 @@ def save_lesson(tags, obj, symptom, fix):
         fix: <fix>
     followed by a blank line.
     """
-    raise NotImplementedError("TODO(namit): write this")
+    with open(LESSONS, "a") as f:
+        f.write(f"## {', '.join(tags)} | {obj} | {today()}\n")
+        f.write(f"symptom: {symptom}\n")
+        f.write(f"fix: {fix}\n\n")
 
 
 def today():

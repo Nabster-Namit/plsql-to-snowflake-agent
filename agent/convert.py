@@ -6,7 +6,9 @@ Loop per object:
   -> pass: done (and save a lesson if an earlier attempt failed)
   -> fail: feed errors/differences back, up to MAX_ATTEMPTS, then MANUAL_REVIEW
 
-Usage: python -m agent.convert oracle/procs/rating_pkg.sql
+Usage:
+  python -m agent.convert oracle/procs/rating_pkg.sql               # with context files
+  python -m agent.convert oracle/procs/rating_pkg.sql --no-context  # baseline: bare prompt
 """
 
 import json
@@ -42,6 +44,9 @@ Separate statements with a line containing only '/'.
 If this is a retry, the first line of the script must be a comment: -- FIX: <one line on what you changed>"""
 
 
+BARE_SYSTEM = "You convert Oracle PL/SQL to Snowflake SQL / Snowflake Scripting. The tables already exist."
+
+
 def system_prompt():
     # stable content first so the prefix can be cached across attempts
     standards = (ROOT / "agent_context" / "standards.md").read_text()
@@ -51,7 +56,9 @@ def system_prompt():
 
 
 def user_prompt(plsql, tags, lesson_blocks, feedback):
-    parts = [INTERFACE, f"\n# Constructs detected: {', '.join(tags) or 'none'}"]
+    parts = [INTERFACE]
+    if tags:
+        parts.append(f"\n# Constructs detected: {', '.join(tags)}")
     if lesson_blocks:
         parts.append("\n# Lessons from earlier conversions (verified)\n" + "\n\n".join(lesson_blocks))
     parts.append(f"\n# Oracle PL/SQL to convert\n```sql\n{plsql}\n```")
@@ -142,31 +149,44 @@ def fix_note(sql):
     return m.group(1).strip() if m else "(no FIX note)"
 
 
+def symptom_of(feedback):
+    """Short symptom for the lessons file: the first few diff lines, or the error."""
+    lines = [l.strip() for l in (feedback or "").splitlines()]
+    diffs = [l for l in lines if l.startswith("policy_id=")] or [l for l in lines if l.startswith("Error")]
+    return "; ".join(diffs[:3])[:300] or "unknown"
+
+
 def trace(record):
     with open(OUT / "traces.jsonl", "a") as f:
         f.write(json.dumps(record) + "\n")
 
 
-def convert(plsql_path):
+def convert(plsql_path, use_context=True):
     OUT.mkdir(parents=True, exist_ok=True)
     plsql = (ROOT / plsql_path).read_text()
     obj = os.path.basename(plsql_path).replace(".sql", "").upper()
+    run_id = time.strftime("%Y%m%d-%H%M%S")
+    mode = "context" if use_context else "no_context"
     tags = lessons.tags_for(plsql)
-    lesson_blocks = lessons.relevant(tags)
-    system = system_prompt()
+    # baseline run: no standards, no catalog, no lessons, no construct hints
+    lesson_blocks = lessons.relevant(tags) if use_context else []
+    system = system_prompt() if use_context else BARE_SYSTEM
+    prompt_tags = tags if use_context else []
     feedback, failures = None, []
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        record = {"object": obj, "attempt": attempt, "tags": tags, "lessons_used": len(lesson_blocks)}
+        record = {"run_id": run_id, "mode": mode, "object": obj, "attempt": attempt,
+                  "tags": tags, "lessons_used": len(lesson_blocks)}
         with run_snowflake.connect() as conn:
-            model, reply, usage, ms = call_llm(conn.cursor(), system, user_prompt(plsql, tags, lesson_blocks, feedback))
+            model, reply, usage, ms = call_llm(conn.cursor(), system, user_prompt(plsql, prompt_tags, lesson_blocks, feedback))
         record.update(model=model, latency_ms=ms, usage=usage)
-        attempt_file = OUT / f"{obj.lower()}_attempt{attempt}.sql"
+        label = f"{run_id}_{mode}_attempt{attempt}"
+        attempt_file = OUT / f"{obj.lower()}_{label}.sql"
         try:
             sql = extract_sql(reply)
             attempt_file.write_text(sql)
-            run_snowflake.main(attempt_file, f"agent_attempt{attempt}")
-            result = compare(ORACLE_RESULT, ROOT / "out" / "snowflake" / f"agent_attempt{attempt}" / "premium_results.csv")
+            run_snowflake.main(attempt_file, f"agent/{label}")
+            result = compare(ORACLE_RESULT, ROOT / "out" / "snowflake" / "agent" / label / "premium_results.csv")
             passed, feedback = result["equivalent"], summary(result)
             record["differences"] = len(result["differences"])
         except Exception as e:  # bad output, compile or runtime error: all go back to the model
@@ -184,15 +204,16 @@ def convert(plsql_path):
                     print("lesson saved")
                 except NotImplementedError:
                     print("lesson not saved: save_lesson() not implemented yet")
-            (ROOT / "snowflake" / "procs" / f"agent_{obj.lower()}.sql").write_text(sql)
-            return {"object": obj, "status": "PASS", "attempts": attempt}
-        failures.append(feedback.splitlines()[-1] if feedback else "")
+            suffix = "" if use_context else "_no_context"
+            (ROOT / "snowflake" / "procs" / f"agent_{obj.lower()}{suffix}.sql").write_text(sql)
+            return {"run_id": run_id, "mode": mode, "object": obj, "status": "PASS", "attempts": attempt}
+        failures.append(symptom_of(feedback))
         print(feedback)
 
-    return {"object": obj, "status": "MANUAL_REVIEW", "attempts": MAX_ATTEMPTS}
+    return {"run_id": run_id, "mode": mode, "object": obj, "status": "MANUAL_REVIEW", "attempts": MAX_ATTEMPTS}
 
 
 if __name__ == "__main__":
-    result = convert(sys.argv[1])
+    result = convert(sys.argv[1], use_context="--no-context" not in sys.argv)
     (OUT / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result))
