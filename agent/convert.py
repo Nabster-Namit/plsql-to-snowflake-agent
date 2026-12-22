@@ -149,6 +149,13 @@ def fix_note(sql):
     return m.group(1).strip() if m else "(no FIX note)"
 
 
+def symptom_of(feedback):
+    """Short symptom for the lessons file: the first few diff lines, or the error."""
+    lines = [l.strip() for l in (feedback or "").splitlines()]
+    diffs = [l for l in lines if l.startswith("policy_id=")] or [l for l in lines if l.startswith("Error")]
+    return "; ".join(diffs[:3])[:300] or "unknown"
+
+
 def trace(record):
     with open(OUT / "traces.jsonl", "a") as f:
         f.write(json.dumps(record) + "\n")
@@ -200,7 +207,7 @@ def convert(plsql_path, use_context=True):
             suffix = "" if use_context else "_no_context"
             (ROOT / "snowflake" / "procs" / f"agent_{obj.lower()}{suffix}.sql").write_text(sql)
             return {"run_id": run_id, "mode": mode, "object": obj, "status": "PASS", "attempts": attempt}
-        failures.append(feedback.splitlines()[-1] if feedback else "")
+        failures.append(symptom_of(feedback))
         print(feedback)
 
     return {"run_id": run_id, "mode": mode, "object": obj, "status": "MANUAL_REVIEW", "attempts": MAX_ATTEMPTS}
